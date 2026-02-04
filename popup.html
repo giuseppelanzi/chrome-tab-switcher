@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Tab Switcher</h1>
+    <!-- Shortcuts section. -->
+    <section class="section">
+      <h2>Shortcuts</h2>
+      <div class="shortcut-list" id="shortcut-list"></div>
+      <button id="customize-btn" class="btn-secondary">Customize</button>
+    </section>
+    <!-- History section. -->
+    <section class="section">
+      <h2>History</h2>
+      <label for="history-length">
+        Maximum length: <span id="history-value">20</span>
+      </label>
+      <input type="range" id="history-length" min="5" max="50" value="20">
+    </section>
+    <!-- Advanced section. -->
+    <section class="section">
+      <h2>Advanced</h2>
+      <label class="toggle-label">
+        <input type="checkbox" id="cross-window" checked>
+        <span>Cross-window navigation</span>
+      </label>
+      <p class="hint">Navigate between tabs in different windows.</p>
+    </section>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
