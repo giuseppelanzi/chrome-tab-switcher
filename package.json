@@ -1,0 +1,12 @@
+{
+  "name": "easy-tab-switcher",
+  "version": "1.0.0",
+  "description": "Build tools for Easy Tab Switcher Chrome extension.",
+  "private": true,
+  "scripts": {
+    "build": "node build-zip.js"
+  },
+  "devDependencies": {
+    "archiver": "^7.0.1"
+  }
+}
