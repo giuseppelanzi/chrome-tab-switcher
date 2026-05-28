@@ -61,22 +61,22 @@ Questo progetto utilizza un sistema di agenti specializzati con architettura ger
 
 ### Flusso di lavoro
 
-Vedi dettagli e esempi in [orchestrator.md](.agents/orchestrator.md).
+Vedi dettagli e esempi in [orchestrator.md](.claude/agents/orchestrator.md).
 
 ---
 
 ## Agenti Disponibili
 
-Istruzioni dettagliate per ogni agente in `.agents/`:
+Istruzioni dettagliate per ogni agente in `.claude/agents/`:
 
 | Agente | File | Responsabilità |
 |--------|------|----------------|
-| Orchestrator | [orchestrator.md](.agents/orchestrator.md) | Coordina tutti gli agenti |
-| Backend | [backend.md](.agents/backend.md) | `background.js`, `manifest.json` |
-| Frontend | [frontend.md](.agents/frontend.md) | `popup.html`, `popup.js`, `popup.css` |
-| Storage | [storage.md](.agents/storage.md) | `storage.js` |
-| Tester | [tester.md](.agents/tester.md) | Test manuali e checklist |
-| Reviewer | [reviewer.md](.agents/reviewer.md) | Code review e stile |
+| Orchestrator | [orchestrator.md](.claude/agents/orchestrator.md) | Coordina tutti gli agenti |
+| Backend | [backend.md](.claude/agents/backend.md) | `background.js`, `manifest.json` |
+| Frontend | [frontend.md](.claude/agents/frontend.md) | `popup.html`, `popup.js`, `popup.css` |
+| Storage | [storage.md](.claude/agents/storage.md) | `storage.js` |
+| Tester | [tester.md](.claude/agents/tester.md) | Test manuali e checklist |
+| Reviewer | [reviewer.md](.claude/agents/reviewer.md) | Code review e stile |
 
 ---
 
@@ -91,7 +91,7 @@ chrome-tab-switcher/
 ├── popup.js           # Logica popup.
 ├── popup.css          # Stili popup.
 ├── icons/             # Icone estensione.
-├── .agents/            # Istruzioni agenti specializzati.
+├── .claude/agents/            # Istruzioni agenti specializzati.
 └── AGENTS.md          # Questo file.
 ```
 
@@ -99,4 +99,4 @@ chrome-tab-switcher/
 
 ## Verifica Finale
 
-Vedi checklist completa in [tester.md](.agents/tester.md).
+Vedi checklist completa in [tester.md](.claude/agents/tester.md).

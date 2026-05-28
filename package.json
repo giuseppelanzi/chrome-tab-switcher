@@ -1,6 +1,6 @@
 {
   "name": "easy-tab-switcher",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Build tools for Easy Tab Switcher Chrome extension.",
   "private": true,
   "scripts": {
