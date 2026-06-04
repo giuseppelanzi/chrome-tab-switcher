@@ -28,11 +28,31 @@ const resetHistory = async function () {
   await saveStatus();
 }
 
-/** 
+/**
+ * Check if a window is a normal browser window (not an app/popup/PWA).
+ * @param {number} windowId
+ * @returns {Promise<boolean>}
+ */
+const isNormalWindow = async function (windowId) {
+  try {
+    let win = await chrome.windows.get(windowId);
+    return win.type === "normal";
+  }
+  catch (ex) {
+    return false;
+  }
+}
+
+/**
  * Purge missing tabs from history.
  */
 const purgeMissingTabs = async function () {
   let openedTabs = await chrome.tabs.query({});
+  //
+  // Filtro via i tab di finestre non-normal (app PWA, popup, devtools).
+  let windows = await chrome.windows.getAll();
+  let normalWindowIds = new Set(windows.filter((w) => { return w.type === "normal"; }).map((w) => { return w.id; }));
+  openedTabs = openedTabs.filter((t) => { return normalWindowIds.has(t.windowId); });
   console.log("openedTabs", openedTabs);
   let toRemove = [];
   for (let i = 0; i < tabsHistory.length; i++) {
@@ -120,6 +140,10 @@ const onTabActivated = async function (activeInfo) {
     freezeHistory = false;
     return;
   }
+  //
+  // Ignoro i tab delle finestre app/popup (es. PWA come YouTube Music).
+  if (!(await isNormalWindow(activeInfo.windowId)))
+    return;
   //
   // If the last aactivated tab is different from the last one saved, I add it to the history.
   if (activeInfo.tabId !== tabsHistory[tabsHistory.length -1]) {
