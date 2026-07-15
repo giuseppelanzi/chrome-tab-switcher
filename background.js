@@ -6,6 +6,7 @@ let dbHistoryKey = "tabsHistory";
 let freezeHistory = false; // True if we are handling tab history (ex. while going back).
 let currentTabIndex = 0;
 let maxHistoryLength = 20;
+let crossWindowEnabled = true; // True if navigation can switch between windows.
 
 /**
  * Load history data from db and adds the listeners.
@@ -18,6 +19,23 @@ const startListeners = async function () {
   chrome.tabs.onActivated.addListener(activeInfo => { onTabActivated(activeInfo); });
   chrome.commands.onCommand.addListener((command) => { onCommand(command); });
   chrome.tabs.onRemoved.addListener((tabId) => { onRemoved(tabId); });
+  chrome.storage.onChanged.addListener((changes, area) => { onSettingsChanged(changes, area); });
+}
+
+/**
+ * Keep in-memory settings in sync when they change (e.g. from the popup).
+ * @param {*} changes
+ * @param {string} area
+ */
+const onSettingsChanged = function (changes, area) {
+  if (area !== "local" || !changes.settings)
+    return;
+  //
+  let newSettings = changes.settings.newValue || {};
+  if (newSettings.maxHistoryLength)
+    maxHistoryLength = newSettings.maxHistoryLength;
+  if (typeof newSettings.crossWindowEnabled === "boolean")
+    crossWindowEnabled = newSettings.crossWindowEnabled;
 }
 
 /**
@@ -77,8 +95,11 @@ const loadStatus = async function () {
   //
   // Carica settings.
   let settingsResult = await loadFromDB("settings");
-  if (settingsResult && settingsResult.maxHistoryLength) {
-    maxHistoryLength = settingsResult.maxHistoryLength;
+  if (settingsResult) {
+    if (settingsResult.maxHistoryLength)
+      maxHistoryLength = settingsResult.maxHistoryLength;
+    if (typeof settingsResult.crossWindowEnabled === "boolean")
+      crossWindowEnabled = settingsResult.crossWindowEnabled;
   }
   //
   let status = await loadFromDB(dbHistoryKey) || {};
@@ -212,48 +233,86 @@ const goToTab = async function (tabId) {
 }
 
 /**
+ * Get the set of tab ids belonging to a window.
+ * @param {number} windowId
+ * @returns {Promise<Set<number>>}
+ */
+const getWindowTabIds = async function (windowId) {
+  let tabs = await chrome.tabs.query({ windowId: windowId });
+  return new Set(tabs.map((t) => { return t.id; }));
+}
+
+/**
+ * Get the tab ids allowed for navigation given the cross-window setting.
+ * Returns null when navigation is unrestricted (cross-window enabled).
+ * @returns {Promise<Set<number>|null>}
+ */
+const getAllowedTabIds = async function () {
+  if (crossWindowEnabled)
+    return null;
+  //
+  let currentWindow = await chrome.windows.getCurrent();
+  return await getWindowTabIds(currentWindow.id);
+}
+
+/**
  * Go to previuos tab in tab history.
- * @returns 
+ * @returns
  */
 const goToPreviousTab = async function () {
   // No history, nothing to do.
   if (tabsHistory.length <= 0)
     return;
   //
-  // Go back until I find a different tab.
-  let activeTabs = await chrome.tabs.query({ active: true, currentWindow: true });
-  let currentTabId = (activeTabs)[0].id;
-  let previousTabId = tabsHistory[currentTabIndex];
-  console.log(">>>", previousTabId, currentTabId, currentTabIndex);
-  while (previousTabId === currentTabId && currentTabIndex > 0) {
-    currentTabIndex--;
-    previousTabId = tabsHistory[currentTabIndex];
-    console.log(">>> 2", previousTabId, currentTabId, currentTabIndex);
-  }
+  // Tab attivo nella finestra corrente.
+  let currentTabId = (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id;
   //
-  // Go to last tab in the list.
-  goToTab(tabsHistory[currentTabIndex]);
+  // Se cross-window è disattivo, mi limito ai tab della finestra corrente.
+  let allowed = await getAllowedTabIds();
+  //
+  // Cerco all'indietro il primo tab valido diverso da quello attivo.
+  let index = currentTabIndex;
+  while (index > 0) {
+    index--;
+    let candidateId = tabsHistory[index];
+    if (candidateId === currentTabId)
+      continue;
+    if (allowed && !allowed.has(candidateId))
+      continue;
+    currentTabIndex = index;
+    goToTab(tabsHistory[currentTabIndex]);
+    return;
+  }
 }
 
 /**
  * Go to next tab in tab history.
- * @returns 
+ * @returns
  */
 const goToNextTab = async function () {
   // No more history to use, nothing to do.
   if (tabsHistory.length <= currentTabIndex + 1)
     return;
   //
-  // Go forward until I find a different tab.
+  // Tab attivo nella finestra corrente.
   let currentTabId = (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id;
-  let nextTabId = tabsHistory[currentTabIndex];
-  while (nextTabId === currentTabId) {
-    currentTabIndex++;
-    nextTabId = tabsHistory[currentTabIndex];
-  }
   //
-  // Go to last tab in the list.
-  goToTab(tabsHistory[currentTabIndex]);
+  // Se cross-window è disattivo, mi limito ai tab della finestra corrente.
+  let allowed = await getAllowedTabIds();
+  //
+  // Cerco in avanti il primo tab valido diverso da quello attivo.
+  let index = currentTabIndex;
+  while (index < tabsHistory.length - 1) {
+    index++;
+    let candidateId = tabsHistory[index];
+    if (candidateId === currentTabId)
+      continue;
+    if (allowed && !allowed.has(candidateId))
+      continue;
+    currentTabIndex = index;
+    goToTab(tabsHistory[currentTabIndex]);
+    return;
+  }
 }
 
 startListeners();
