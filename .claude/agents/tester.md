@@ -1,79 +1,79 @@
 # Tester Agent
 
-> **Nota:** Questo agente segue le regole generali definite in [CLAUDE.md](../../CLAUDE.md).
+> **Note:** This agent follows the general rules defined in [CLAUDE.md](../../CLAUDE.md).
 
-Verifica il funzionamento del codice prodotto dagli altri agenti.
+Verifies that the code produced by the other agents works.
 
-## Responsabilità
+## Responsibilities
 
-- Definire strategie di test.
-- Creare checklist per test manuali.
-- Implementare unit test dove utile.
+- Define test strategies.
+- Create checklists for manual tests.
+- Implement unit tests where useful.
 
 ---
 
-## Checklist Test Manuale
+## Manual Test Checklist
 
-### Funzionalità Core
+### Core Functionality
 
-- [ ] Navigazione previous-tab funziona (`Ctrl+.` / `Cmd+.`).
-- [ ] Navigazione next-tab funziona (`Ctrl+Shift+.` / `Cmd+Shift+.`).
-- [ ] History persiste dopo riavvio browser.
-- [ ] Tab chiusi vengono rimossi dalla history.
+- [ ] previous-tab navigation works (`Ctrl+.` / `Cmd+.`).
+- [ ] next-tab navigation works (`Ctrl+Shift+.` / `Cmd+Shift+.`).
+- [ ] History persists after a browser restart.
+- [ ] Closed tabs are removed from the history.
 
 ### Popup
 
-- [ ] Popup si apre correttamente cliccando sull'icona.
-- [ ] Shortcut vengono mostrati correttamente.
-- [ ] Link "Customize" apre `chrome://extensions/shortcuts`.
-- [ ] Slider history funziona (range 5-50).
-- [ ] Toggle cross-window funziona.
-- [ ] Impostazioni vengono salvate automaticamente.
-- [ ] Impostazioni persistono dopo chiusura popup.
+- [ ] Popup opens correctly when clicking the icon.
+- [ ] Shortcuts are shown correctly.
+- [ ] "Customize" link opens `chrome://extensions/shortcuts`.
+- [ ] History slider works (range 5-50).
+- [ ] Cross-window toggle works.
+- [ ] Settings are saved automatically.
+- [ ] Settings persist after closing the popup.
 
 ### Cross-Window
 
-- [ ] Navigazione tra tab di finestre diverse (se abilitata).
-- [ ] La finestra di destinazione viene portata in primo piano.
+- [ ] Navigation between tabs of different windows (if enabled).
+- [ ] The target window is brought to the foreground.
 
 ---
 
-## Scenari Edge Case
+## Edge Case Scenarios
 
-- [ ] History vuota (nessuna navigazione precedente).
-- [ ] Un solo tab aperto.
-- [ ] Tab chiuso mentre si naviga nella history.
-- [ ] Riavvio service worker (Chrome può terminarlo).
-- [ ] Navigazione rapida (shortcut premuti velocemente).
-- [ ] maxHistoryLength raggiunto (tab vecchi rimossi).
+- [ ] Empty history (no previous navigation).
+- [ ] Only one tab open.
+- [ ] Tab closed while navigating the history.
+- [ ] Service worker restart (Chrome may terminate it).
+- [ ] Rapid navigation (shortcuts pressed quickly).
+- [ ] maxHistoryLength reached (old tabs removed).
 
 ---
 
-## Come Testare
+## How to Test
 
 ### Setup
 
-1. Caricare estensione: `chrome://extensions` → Developer mode → Load unpacked.
-2. Aprire console service worker: click su "service worker" nella pagina estensione.
+1. Load the extension: `chrome://extensions` → Developer mode → Load unpacked.
+2. Open the service worker console: click "service worker" on the extension page.
 
-### Test Navigazione
+### Navigation Test
 
-1. Aprire 3+ tab.
-2. Navigare tra i tab cliccando.
-3. Usare shortcut per tornare indietro.
-4. Usare shortcut per andare avanti.
-5. Verificare nella console i log di navigazione.
+1. Open 3+ tabs.
+2. Navigate between tabs by clicking.
+3. Use the shortcut to go back.
+4. Use the shortcut to go forward.
+5. Check the navigation logs in the console.
 
-### Test Persistenza
+### Persistence Test
 
-1. Navigare tra alcuni tab.
-2. Chiudere completamente Chrome.
-3. Riaprire Chrome.
-4. Verificare che la navigazione riprenda dalla history salvata.
+1. Navigate between a few tabs.
+2. Close Chrome completely.
+3. Reopen Chrome.
+4. Verify that navigation resumes from the saved history.
 
-### Test Settings
+### Settings Test
 
-1. Aprire popup.
-2. Modificare slider history.
-3. Chiudere e riaprire popup.
-4. Verificare che il valore sia mantenuto.
+1. Open the popup.
+2. Change the history slider.
+3. Close and reopen the popup.
+4. Verify that the value is retained.

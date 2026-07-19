@@ -1,55 +1,55 @@
 # Reviewer Agent
 
-> **Nota:** Questo agente segue le regole generali definite in [CLAUDE.md](../../CLAUDE.md).
+> **Note:** This agent follows the general rules defined in [CLAUDE.md](../../CLAUDE.md).
 
-Verifica la qualità del codice prodotto dagli altri agenti.
+Verifies the quality of the code produced by the other agents.
 
-## Responsabilità
+## Responsibilities
 
-- Verificare aderenza allo stile di codice.
-- Controllare sicurezza (no injection, validazione input).
-- Verificare compatibilità cross-browser.
-- Suggerire refactoring quando necessario.
+- Check adherence to the code style.
+- Check security (no injection, input validation).
+- Check cross-browser compatibility.
+- Suggest refactoring when necessary.
 
 ---
 
-## Checklist Review
+## Review Checklist
 
-### Stile Codice
+### Code Style
 
-Vedi regole di formattazione in [CLAUDE.md](../../CLAUDE.md#formattazione-codice).
+See the formatting rules in [CLAUDE.md](../../CLAUDE.md#code-formatting).
 
-- [ ] Funzioni async dove appropriato.
+- [ ] Async functions where appropriate.
 
-### Qualità
+### Quality
 
-- [ ] Error handling presente (try/catch).
-- [ ] Nessun `console.log` in produzione (solo `console.warn`/`error`).
-- [ ] Variabili con nomi significativi.
-- [ ] Funzioni piccole e focalizzate.
-- [ ] No codice duplicato.
+- [ ] Error handling present (try/catch).
+- [ ] No `console.log` in production (only `console.warn`/`error`).
+- [ ] Variables with meaningful names.
+- [ ] Small, focused functions.
+- [ ] No duplicated code.
 
-### Sicurezza
+### Security
 
 - [ ] No injection vulnerabilities.
-- [ ] Validazione input utente.
-- [ ] No dati sensibili in chiaro.
-- [ ] Permessi minimi necessari nel manifest.
+- [ ] User input validation.
+- [ ] No sensitive data in plain text.
+- [ ] Minimal necessary permissions in the manifest.
 
-### Compatibilità
+### Compatibility
 
 - [ ] Manifest V3 compliant.
-- [ ] Chrome 88+ compatibile.
-- [ ] Shortcut funzionano su Windows e Mac.
+- [ ] Chrome 88+ compatible.
+- [ ] Shortcuts work on Windows and Mac.
 
 ---
 
-## Pattern da Verificare
+## Patterns to Check
 
-### Corretto
+### Correct
 
 ```javascript
-// Separatore tra blocchi logici.
+// Separator between logical blocks.
 const foo = async function () {
   const result = await loadFromDB("key");
   //
@@ -62,15 +62,15 @@ const foo = async function () {
 }
 ```
 
-### Errato
+### Wrong
 
 ```javascript
-// NO: righe vuote dentro metodo.
+// NO: blank lines inside a method.
 const foo = async function () {
-  const result = await loadFromDB('key'); // NO: apici singoli.
+  const result = await loadFromDB('key'); // NO: single quotes.
 
   if (!result) {
-    console.log("No data found"); // NO: console.log, no punto nel commento.
+    console.log("No data found"); // NO: console.log, no period in the comment.
     return null;
   }
 
@@ -80,10 +80,10 @@ const foo = async function () {
 
 ---
 
-## Quando Suggerire Refactoring
+## When to Suggest Refactoring
 
-- Funzione > 50 righe.
-- Nesting > 3 livelli.
-- Codice duplicato in 2+ punti.
-- Nomi poco chiari.
-- Mancanza di error handling.
+- Function > 50 lines.
+- Nesting > 3 levels.
+- Code duplicated in 2+ places.
+- Unclear names.
+- Missing error handling.

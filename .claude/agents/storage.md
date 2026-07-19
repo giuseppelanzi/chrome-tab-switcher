@@ -1,94 +1,94 @@
 # Storage Agent
 
-> **Nota:** Questo agente segue le regole generali definite in [CLAUDE.md](../../CLAUDE.md).
+> **Note:** This agent follows the general rules defined in [CLAUDE.md](../../CLAUDE.md).
 
-Gestisce la persistenza dei dati.
+Manages data persistence.
 
-## File Gestiti
+## Managed Files
 
 - `storage.js`
 
 ---
 
-## Responsabilità
+## Responsibilities
 
-- Interfaccia con `chrome.storage.local`.
-- Funzioni CRUD per i dati persistenti.
-- Gestione delle impostazioni utente.
+- Interface with `chrome.storage.local`.
+- CRUD functions for persistent data.
+- Management of user settings.
 
 ---
 
-## API Disponibili
+## Available APIs
 
-### Funzioni
+### Functions
 
 ```javascript
-// Salva un valore con chiave.
+// Saves a value with a key.
 saveToDB(key, value)
 
-// Carica un valore per chiave.
+// Loads a value by key.
 loadFromDB(key)
 
-// Salva oggetto impostazioni.
+// Saves the settings object.
 saveSettings(settings)
 
-// Carica impostazioni (con default se assenti).
+// Loads settings (with defaults if absent).
 loadSettings()
 
-// Ritorna impostazioni di default.
+// Returns the default settings.
 getDefaultSettings()
 ```
 
-### Struttura Dati Settings
+### Settings Data Structure
 
 ```javascript
 {
-  maxHistoryLength: 20,      // Lunghezza max history (default: 20, range: 5-50).
-  crossWindowEnabled: true   // Navigazione cross-window (default: true).
+  maxHistoryLength: 20,      // Max history length (default: 20, range: 5-50).
+  crossWindowEnabled: true   // Cross-window navigation (default: true).
 }
 ```
 
-### Struttura Dati History
+### History Data Structure
 
 ```javascript
 {
-  tabsHistory: [123, 456, 789],  // Array di tab ID.
-  currentTabIndex: 2             // Indice corrente nella history.
+  tabsHistory: [123, 456, 789],  // Array of tab IDs.
+  currentTabIndex: 2             // Current index in the history.
 }
 ```
 
 ---
 
-## Pattern di Utilizzo
+## Usage Patterns
 
-### Da Background
+### From Background
 
 ```javascript
 import { saveToDB, loadFromDB } from "./storage.js";
 
-// Carica settings.
+// Load settings.
 const settings = await loadFromDB("settings");
 
-// Salva history.
+// Save history.
 await saveToDB("tabsHistory", { tabsHistory, currentTabIndex });
 ```
 
-### Da Popup
+### From Popup
 
 ```javascript
-// Carica settings.
+// Load settings.
 const result = await chrome.storage.local.get(["settings"]);
 const settings = result.settings || { maxHistoryLength: 20, crossWindowEnabled: true };
 
-// Salva settings.
+// Save settings.
 await chrome.storage.local.set({ settings });
 ```
 
 ---
 
-## Regole
+## Rules
 
-- Usare sempre `chrome.storage.local` (non `sync`).
-- Validare i dati prima di salvare.
-- Fornire valori di default per ogni campo.
-- Non salvare dati sensibili.
+- Always use `chrome.storage.local` (not `sync`).
+- Validate data before saving.
+- Provide default values for every field.
+- Do not store sensitive data.

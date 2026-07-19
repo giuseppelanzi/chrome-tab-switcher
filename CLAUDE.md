@@ -1,42 +1,42 @@
 # AGENTS.md
 
-Linee guida per gli agenti (Codex CLI, Claude Code, ecc.) che lavorano su questo repository.
+Guidelines for agents (Codex CLI, Claude Code, etc.) working on this repository.
 
-## Come devono operare gli agenti
+## How agents should operate
 
-- Usare `apply_patch`; evitare `git commit`/branch salvo richiesta esplicita.
-- Ricerca: preferire `rg` per cercare file/testo; leggere file in blocchi ≤ 250 righe.
-- Pianificazione: usare `update_plan` per task multi‑step; mantenere una sola fase `in_progress`.
-- Portata: modifiche minimali e focalizzate; rispettare lo stile esistente; non rinominare file senza motivo.
-- Sicurezza: niente rete/installer/comandi distruttivi senza approvazione; non aprire GUI.
-- Comunicazione: messaggi concisi prima dei comandi, in italiano; aggiornamenti brevi sul progresso.
-- Comunicazione: le modifiche sempre proposte in formato diff.
-- Validazione: se possibile, usare script/comandi del repo per verificare build/test, senza introdurre tool esterni.
+- Use `apply_patch`; avoid `git commit`/branches unless explicitly requested.
+- Search: prefer `rg` to find files/text; read files in blocks of ≤ 250 lines.
+- Planning: use `update_plan` for multi-step tasks; keep a single `in_progress` phase.
+- Scope: minimal, focused changes; respect the existing style; do not rename files without reason.
+- Safety: no network/installers/destructive commands without approval; do not open GUIs.
+- Communication: concise messages before commands, in Italian; brief progress updates.
+- Communication: always propose changes in diff format.
+- Validation: when possible, use the repo's scripts/commands to verify build/tests, without introducing external tools.
 
-### Note specifiche per agenti
+### Agent-specific notes
 
-- Codex CLI: attenersi alle regole su `apply_patch`, `rg`, `update_plan` e pre‑preambolo prima dei comandi.
-- Claude Code: seguire questo documento come fonte canonica; stessi vincoli di modifica, ricerca e comunicazione.
+- Codex CLI: follow the rules on `apply_patch`, `rg`, `update_plan` and the preamble before commands.
+- Claude Code: treat this document as the canonical source; same constraints on changes, search and communication.
 
-## Formattazione codice
+## Code formatting
 
-- All'interno di un metodo non mettere mai righe vuote, usare la riga `//` per separare le parti di codice.
-- I commenti devono finire sempre con un punto.
-- Preferisci `"` al posto di `'` per le stringhe.
-- Usa indentazione con 2 spazi e non tab.
+- Inside a method, never add blank lines; use a `//` line to separate parts of the code.
+- Comments must always end with a period.
+- Prefer `"` over `'` for strings.
+- Use 2-space indentation, not tabs.
 
 ---
 
-## Orchestratore di Sub-Agenti
+## Sub-Agent Orchestrator
 
-Questo progetto utilizza un sistema di agenti specializzati con architettura gerarchica.
+This project uses a system of specialized agents with a hierarchical architecture.
 
-### Architettura
+### Architecture
 
 ```
                     ┌─────────────────┐
                     │  ORCHESTRATOR   │
-                    │   (Coordina)    │
+                    │  (Coordinates)  │
                     └────────┬────────┘
                              │
         ┌────────────────────┼────────────────────┐
@@ -59,44 +59,44 @@ Questo progetto utilizza un sistema di agenti specializzati con architettura ger
            └───────────────┘ └───────────────┘
 ```
 
-### Flusso di lavoro
+### Workflow
 
-Vedi dettagli e esempi in [orchestrator.md](.claude/agents/orchestrator.md).
+See details and examples in [orchestrator.md](.claude/agents/orchestrator.md).
 
 ---
 
-## Agenti Disponibili
+## Available Agents
 
-Istruzioni dettagliate per ogni agente in `.claude/agents/`:
+Detailed instructions for each agent in `.claude/agents/`:
 
-| Agente | File | Responsabilità |
-|--------|------|----------------|
-| Orchestrator | [orchestrator.md](.claude/agents/orchestrator.md) | Coordina tutti gli agenti |
+| Agent | File | Responsibility |
+|-------|------|----------------|
+| Orchestrator | [orchestrator.md](.claude/agents/orchestrator.md) | Coordinates all agents |
 | Backend | [backend.md](.claude/agents/backend.md) | `background.js`, `manifest.json` |
 | Frontend | [frontend.md](.claude/agents/frontend.md) | `popup.html`, `popup.js`, `popup.css` |
 | Storage | [storage.md](.claude/agents/storage.md) | `storage.js` |
-| Tester | [tester.md](.claude/agents/tester.md) | Test manuali e checklist |
-| Reviewer | [reviewer.md](.claude/agents/reviewer.md) | Code review e stile |
+| Tester | [tester.md](.claude/agents/tester.md) | Manual tests and checklists |
+| Reviewer | [reviewer.md](.claude/agents/reviewer.md) | Code review and style |
 
 ---
 
-## Struttura del Progetto
+## Project Structure
 
 ```
 chrome-tab-switcher/
-├── manifest.json      # Configurazione estensione.
+├── manifest.json      # Extension configuration.
 ├── background.js      # Service worker.
-├── storage.js         # Persistenza dati.
-├── popup.html         # UI popup.
-├── popup.js           # Logica popup.
-├── popup.css          # Stili popup.
-├── icons/             # Icone estensione.
-├── .claude/agents/            # Istruzioni agenti specializzati.
-└── AGENTS.md          # Questo file.
+├── storage.js         # Data persistence.
+├── popup.html         # Popup UI.
+├── popup.js           # Popup logic.
+├── popup.css          # Popup styles.
+├── icons/             # Extension icons.
+├── .claude/agents/            # Specialized agent instructions.
+└── AGENTS.md          # This file.
 ```
 
 ---
 
-## Verifica Finale
+## Final Verification
 
-Vedi checklist completa in [tester.md](.claude/agents/tester.md).
+See the full checklist in [tester.md](.claude/agents/tester.md).

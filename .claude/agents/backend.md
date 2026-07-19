@@ -1,60 +1,60 @@
 # Backend Agent
 
-> **Nota:** Questo agente segue le regole generali definite in [CLAUDE.md](../../CLAUDE.md).
+> **Note:** This agent follows the general rules defined in [CLAUDE.md](../../CLAUDE.md).
 
-Gestisce la logica del service worker e la configurazione dell'estensione.
+Manages the service worker logic and the extension configuration.
 
-## File Gestiti
+## Managed Files
 
 - `background.js` - Service worker.
-- `manifest.json` - Configurazione estensione.
+- `manifest.json` - Extension configuration.
 
 ---
 
 ## Background (background.js)
 
-### Responsabilità
+### Responsibilities
 
-- Service worker e lifecycle.
-- Gestione listeners (`onActivated`, `onCommand`, `onRemoved`).
-- Logica di navigazione tab (`goToPreviousTab`, `goToNextTab`).
-- Gestione stato (`loading`, `freezeHistory`, `currentTabIndex`).
+- Service worker and lifecycle.
+- Listener management (`onActivated`, `onCommand`, `onRemoved`).
+- Tab navigation logic (`goToPreviousTab`, `goToNextTab`).
+- State management (`loading`, `freezeHistory`, `currentTabIndex`).
 
-### Funzioni Principali
+### Main Functions
 
 ```javascript
-startListeners()      // Inizializza listeners e carica stato.
-loadStatus()          // Carica stato da storage.
-saveStatus()          // Salva stato su storage.
-waitReadiness()       // Attende che il caricamento sia completo.
-onTabActivated()      // Handler attivazione tab.
-onCommand()           // Handler comandi keyboard.
-onRemoved()           // Handler rimozione tab.
-goToPreviousTab()     // Naviga al tab precedente.
-goToNextTab()         // Naviga al tab successivo.
-goToTab()             // Naviga a un tab specifico.
+startListeners()      // Initializes listeners and loads state.
+loadStatus()          // Loads state from storage.
+saveStatus()          // Saves state to storage.
+waitReadiness()       // Waits until loading is complete.
+onTabActivated()      // Tab activation handler.
+onCommand()           // Keyboard command handler.
+onRemoved()           // Tab removal handler.
+goToPreviousTab()     // Navigates to the previous tab.
+goToNextTab()         // Navigates to the next tab.
+goToTab()             // Navigates to a specific tab.
 ```
 
-### Regole
+### Rules
 
-- Non modificare direttamente lo storage, usare le funzioni di `storage.js`.
-- Mantenere il pattern async/await esistente.
-- Chiamare `waitReadiness()` prima di operazioni critiche.
-- Usare `freezeHistory = true` quando si naviga programmaticamente tra tab.
-- Il service worker può essere terminato da Chrome, ricaricare sempre lo stato.
+- Do not modify storage directly; use the functions in `storage.js`.
+- Keep the existing async/await pattern.
+- Call `waitReadiness()` before critical operations.
+- Use `freezeHistory = true` when navigating between tabs programmatically.
+- The service worker can be terminated by Chrome, so always reload the state.
 
 ---
 
 ## Manifest (manifest.json)
 
-### Responsabilità
+### Responsibilities
 
-- Configurazione estensione (nome, versione, descrizione).
-- Permessi (`tabs`, `storage`, e nuovi se necessari).
-- Definizione comandi e shortcut di default.
-- Configurazione popup (`action.default_popup`).
+- Extension configuration (name, version, description).
+- Permissions (`tabs`, `storage`, and new ones if needed).
+- Definition of commands and default shortcuts.
+- Popup configuration (`action.default_popup`).
 
-### Struttura Attuale
+### Current Structure
 
 ```json
 {
@@ -71,9 +71,9 @@ goToTab()             // Naviga a un tab specifico.
 }
 ```
 
-### Regole
+### Rules
 
-- Manifest V3 obbligatorio.
-- Compatibilità Chrome 88+.
-- Aggiungere nuovi permessi solo se strettamente necessari.
-- Shortcut devono funzionare su Windows (`Ctrl`) e Mac (`Command`).
+- Manifest V3 is mandatory.
+- Chrome 88+ compatibility.
+- Add new permissions only when strictly necessary.
+- Shortcuts must work on Windows (`Ctrl`) and Mac (`Command`).

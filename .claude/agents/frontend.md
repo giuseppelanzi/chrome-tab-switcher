@@ -1,66 +1,66 @@
 # Frontend Agent
 
-> **Nota:** Questo agente segue le regole generali definite in [CLAUDE.md](../../CLAUDE.md).
+> **Note:** This agent follows the general rules defined in [CLAUDE.md](../../CLAUDE.md).
 
-Gestisce l'interfaccia utente e l'esperienza utente del popup.
+Manages the user interface and the user experience of the popup.
 
-## File Gestiti
+## Managed Files
 
-- `popup.html` - Struttura HTML.
-- `popup.js` - Logica JavaScript.
-- `popup.css` - Stili CSS.
+- `popup.html` - HTML structure.
+- `popup.js` - JavaScript logic.
+- `popup.css` - CSS styles.
 
 ---
 
 ## UI (User Interface)
 
-### Responsabilità
+### Responsibilities
 
-- Struttura HTML del popup.
-- Logica JavaScript per interazioni.
-- Stili CSS.
+- HTML structure of the popup.
+- JavaScript logic for interactions.
+- CSS styles.
 
-### Sezioni del Popup
+### Popup Sections
 
-1. **Shortcuts** - Mostra comandi e shortcut attuali, link a `chrome://extensions/shortcuts`.
-2. **History** - Slider per `maxHistoryLength` (range: 5-50).
-3. **Advanced** - Toggle per `crossWindowEnabled`.
+1. **Shortcuts** - Shows current commands and shortcuts, link to `chrome://extensions/shortcuts`.
+2. **History** - Slider for `maxHistoryLength` (range: 5-50).
+3. **Advanced** - Toggle for `crossWindowEnabled`.
 
-### Funzioni Principali (popup.js)
+### Main Functions (popup.js)
 
 ```javascript
-loadShortcuts()   // Carica shortcut da chrome.commands.getAll().
-loadSettings()    // Carica impostazioni da storage.
-saveSettings()    // Salva impostazioni su storage.
+loadShortcuts()   // Loads shortcuts from chrome.commands.getAll().
+loadSettings()    // Loads settings from storage.
+saveSettings()    // Saves settings to storage.
 ```
 
 ---
 
 ## UX (User Experience)
 
-### Responsabilità
+### Responsibilities
 
-- Design e layout del popup.
-- Feedback visivo (stati loading, success, error).
-- Accessibilità (label, contrasti, focus states).
-- Micro-interazioni (hover, transizioni).
+- Popup design and layout.
+- Visual feedback (loading, success, error states).
+- Accessibility (labels, contrast, focus states).
+- Micro-interactions (hover, transitions).
 
 ### Design System
 
-| Elemento | Valore |
-|----------|--------|
+| Element | Value |
+|---------|-------|
 | Primary color | `#1a73e8` |
 | Secondary color | `#5f6368` |
 | Text color | `#202124` |
-| Max width popup | 300px |
+| Max popup width | 300px |
 
 ---
 
-## Regole
+## Rules
 
-- Salvataggio automatico (no bottone "Salva").
-- Usare `chrome.commands.getAll()` per leggere shortcut attuali.
-- Comunicare con background via `chrome.runtime.sendMessage()` se necessario.
-- Stile nativo Chrome, popup compatto.
-- Accessibilità: label per ogni input, contrasti adeguati.
-- Lingua interfaccia: inglese.
+- Automatic saving (no "Save" button).
+- Use `chrome.commands.getAll()` to read the current shortcuts.
+- Communicate with the background via `chrome.runtime.sendMessage()` when needed.
+- Native Chrome style, compact popup.
+- Accessibility: a label for every input, adequate contrast.
+- Interface language: English.
