@@ -44,8 +44,19 @@ getDefaultSettings()
 ```javascript
 {
   maxHistoryLength: 20,      // Max history length (default: 20, range: 5-50).
-  crossWindowEnabled: true   // Cross-window navigation (default: true).
+  crossWindowEnabled: true,  // Cross-window navigation (default: true).
+  debugEnabled: false        // Debug logging (default: false).
 }
+```
+
+### Debug Log Data Structure
+
+Stored under the `debugLog` key, written only by `logger.js`.
+
+```javascript
+[
+  { t: "2026-11-21T10:32:11.123Z", e: "navigate", d: { /* event details */ } }
+]
 ```
 
 ### History Data Structure
@@ -78,7 +89,7 @@ await saveToDB("tabsHistory", { tabsHistory, currentTabIndex });
 ```javascript
 // Load settings.
 const result = await chrome.storage.local.get(["settings"]);
-const settings = result.settings || { maxHistoryLength: 20, crossWindowEnabled: true };
+const settings = result.settings || { maxHistoryLength: 20, crossWindowEnabled: true, debugEnabled: false };
 
 // Save settings.
 await chrome.storage.local.set({ settings });

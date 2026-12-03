@@ -83,3 +83,26 @@ input[type="range"] {
   color: #5f6368;
   margin-top: 4px;
 }
+/* Debug. */
+.debug-tools {
+  margin-top: 12px;
+}
+.debug-tools label {
+  display: block;
+  margin-bottom: 4px;
+}
+.debug-tools input[type="text"] {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.debug-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}

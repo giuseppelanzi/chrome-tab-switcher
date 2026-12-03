@@ -25,6 +25,7 @@ Manages the user interface and the user experience of the popup.
 1. **Shortcuts** - Shows current commands and shortcuts, link to `chrome://extensions/shortcuts`.
 2. **History** - Slider for `maxHistoryLength` (range: 5-50).
 3. **Advanced** - Toggle for `crossWindowEnabled`.
+4. **Debug** - Toggle for `debugEnabled`, marker with an optional note, log download and clear.
 
 ### Main Functions (popup.js)
 

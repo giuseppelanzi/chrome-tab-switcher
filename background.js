@@ -1,25 +1,29 @@
 import { saveToDB, loadFromDB } from "./storage.js";
+import { initDebugLog, isDebugEnabled, setDebugEnabled, debugLog, flushDebugLog, clearDebugLog } from "./logger.js";
 
-let loading = false;
+let loading = true; // True until the status is loaded: the listeners can be called before that.
 let tabsHistory = null; // Array with previous visited tab indexes.
 let dbHistoryKey = "tabsHistory";
 let freezeHistory = false; // True if we are handling tab history (ex. while going back).
+let freezeTargetId = null; // Debug only: tab that freezeHistory was set for.
 let currentTabIndex = 0;
 let maxHistoryLength = 20;
 let crossWindowEnabled = true; // True if navigation can switch between windows.
 
 /**
- * Load history data from db and adds the listeners.
- * The service worker can he freezed or killed by chrome to save resources, must load the history again every time.
+ * Add the listeners, then load history data from db.
+ * The service worker can be frozen or killed by Chrome to save resources, must load the history again every time.
+ * The listeners are added before the first await: Chrome delivers the event that wakes up the service worker
+ * only to listeners registered synchronously. The handlers wait for the history with waitReadiness().
  */
 const startListeners = async function () {
-  await loadStatus();
-  //
-  // Init all the listeners.
   chrome.tabs.onActivated.addListener(activeInfo => { onTabActivated(activeInfo); });
   chrome.commands.onCommand.addListener((command) => { onCommand(command); });
   chrome.tabs.onRemoved.addListener((tabId) => { onRemoved(tabId); });
   chrome.storage.onChanged.addListener((changes, area) => { onSettingsChanged(changes, area); });
+  //
+  await loadStatus();
+  logSnapshot("status-loaded");
 }
 
 /**
@@ -71,11 +75,9 @@ const purgeMissingTabs = async function () {
   let windows = await chrome.windows.getAll();
   let normalWindowIds = new Set(windows.filter((w) => { return w.type === "normal"; }).map((w) => { return w.id; }));
   openedTabs = openedTabs.filter((t) => { return normalWindowIds.has(t.windowId); });
-  console.log("openedTabs", openedTabs);
   let toRemove = [];
   for (let i = 0; i < tabsHistory.length; i++) {
     if (openedTabs.filter((ot) => { return ot.id === tabsHistory[i]}).length === 0) {
-      console.log("> to remove", tabsHistory[i], openedTabs.filter((ot) => { return ot.id === tabsHistory[i]}));
       toRemove.push(tabsHistory[i]);
     }
   }
@@ -83,7 +85,7 @@ const purgeMissingTabs = async function () {
     onRemoved(id);
   });
   //
-  console.log("purged", toRemove);
+  debugLog("purge", { removed: toRemove, openedTabCount: openedTabs.length });
   return toRemove.length > 0;
 }
 
@@ -104,8 +106,8 @@ const loadStatus = async function () {
   //
   let status = await loadFromDB(dbHistoryKey) || {};
   tabsHistory = status.tabsHistory || [];
-  console.log("loaded", tabsHistory);
   currentTabIndex = status.currentTabIndex || 0;
+  debugLog("history-loaded", { history: tabsHistory, currentTabIndex: currentTabIndex });
   //
   // Purge possibile missing tabs, re-save if needed
   let purged = await purgeMissingTabs();
@@ -123,7 +125,6 @@ const saveStatus = async function () {
   setLoading(true);
   //
   tabsHistory = tabsHistory || [];
-  console.log(`Saving history: last tab id ${tabsHistory[tabsHistory.length - 1]}. Current index: ${currentTabIndex}.`);
   saveToDB(dbHistoryKey, { "currentTabIndex" : currentTabIndex, "tabsHistory" : tabsHistory });
   //
   setLoading(false);
@@ -158,17 +159,22 @@ const onTabActivated = async function (activeInfo) {
   //
   // While handling tabs myself, I want to skip handling the history.
   if (freezeHistory) {
+    debugLog("activated-skip-freeze", { tabId: activeInfo.tabId, windowId: activeInfo.windowId, freezeTargetId: freezeTargetId });
     freezeHistory = false;
+    freezeTargetId = null;
     return;
   }
   //
   // Ignoro i tab delle finestre app/popup (es. PWA come YouTube Music).
-  if (!(await isNormalWindow(activeInfo.windowId)))
+  if (!(await isNormalWindow(activeInfo.windowId))) {
+    debugLog("activated-skip-window", { tabId: activeInfo.tabId, windowId: activeInfo.windowId });
     return;
+  }
   //
   // If the last aactivated tab is different from the last one saved, I add it to the history.
   if (activeInfo.tabId !== tabsHistory[tabsHistory.length -1]) {
-    console.log("test", tabsHistory, tabsHistory.slice(0,1));
+    let historyBefore = tabsHistory.slice();
+    let indexBefore = currentTabIndex;
     tabsHistory = tabsHistory.length < (currentTabIndex + 1) ? tabsHistory : tabsHistory.slice(0, currentTabIndex + 1);
     tabsHistory.push(activeInfo.tabId);
     //
@@ -177,11 +183,12 @@ const onTabActivated = async function (activeInfo) {
       tabsHistory.shift();
     //
     currentTabIndex = tabsHistory.length - 1;
+    debugLog("activated-recorded", { tabId: activeInfo.tabId, windowId: activeInfo.windowId, historyBefore: historyBefore, indexBefore: indexBefore, history: tabsHistory, currentTabIndex: currentTabIndex });
     await saveStatus();
 
   }
-  else 
-    console.log("activeInfo.tabId !== tabsHistory[tabsHistory.length -1]", activeInfo.tabId);
+  else
+    debugLog("activated-skip-duplicate", { tabId: activeInfo.tabId, windowId: activeInfo.windowId, currentTabIndex: currentTabIndex });
 }
 
 /**
@@ -191,7 +198,7 @@ const onTabActivated = async function (activeInfo) {
 const onCommand = async function (command) {
   await waitReadiness();
   //
-  console.log(command, tabsHistory);
+  debugLog("command", { command: command, history: tabsHistory, currentTabIndex: currentTabIndex, freezeHistory: freezeHistory, freezeTargetId: freezeTargetId });
   switch(command) {
     case "previous-tab" : 
       goToPreviousTab();
@@ -210,26 +217,46 @@ const onCommand = async function (command) {
 const onRemoved = async function (tabId) {
   await waitReadiness();
   //
-  console.log(`Tab closed ${tabId}. Previous tag ids ${tabsHistory}.`);
+  let historyBefore = tabsHistory;
+  let indexBefore = currentTabIndex;
   tabsHistory = tabsHistory.filter((val) => { return val !== tabId });
   currentTabIndex = tabsHistory.length - 1;
-  console.log(`New tag ids ${tabsHistory}.`);
+  debugLog("tab-removed", { tabId: tabId, historyBefore: historyBefore, indexBefore: indexBefore, history: tabsHistory, currentTabIndex: currentTabIndex });
   await saveStatus();
 }
 
 const goToTab = async function (tabId) {
   try {
     freezeHistory = true;
+    freezeTargetId = tabId;
     // Ottengo le info del tab per conoscere la finestra.
     let tab = await chrome.tabs.get(tabId);
+    // If the tab is already active, onActivated will not fire and freezeHistory stays set.
+    debugLog("go-to-tab", { tabId: tabId, windowId: tab.windowId, alreadyActive: tab.active });
     // Porto la finestra in primo piano.
     await chrome.windows.update(tab.windowId, { focused: true });
     // Attivo il tab.
     chrome.tabs.update(tabId, { active: true });
   }
   catch (ex) {
-    console.warn(`Error while going to ${tabsHistory.pop()}: ${ex}`);
+    let poppedId = tabsHistory.pop();
+    console.warn(`Error while going to ${poppedId}: ${ex}`);
+    debugLog("go-to-tab-error", { tabId: tabId, poppedId: poppedId, error: `${ex}` });
   }
+}
+
+/**
+ * Debug only: log the outcome of a back/forward navigation, before currentTabIndex changes.
+ * @param {string} direction - "previous" or "next".
+ * @param {string} result - "target", "no-candidate", "empty-history" or "end-of-history".
+ * @param {object} details
+ */
+const logNavigation = function (direction, result, details = {}) {
+  let expectedTabId = tabsHistory[currentTabIndex];
+  let data = { direction: direction, result: result, fromIndex: currentTabIndex, expectedTabId: expectedTabId, crossWindow: crossWindowEnabled, history: tabsHistory, ...details };
+  if (details.currentTabId !== undefined)
+    data.inSync = details.currentTabId === expectedTabId;
+  debugLog("navigate", data);
 }
 
 /**
@@ -261,8 +288,10 @@ const getAllowedTabIds = async function () {
  */
 const goToPreviousTab = async function () {
   // No history, nothing to do.
-  if (tabsHistory.length <= 0)
+  if (tabsHistory.length <= 0) {
+    logNavigation("previous", "empty-history");
     return;
+  }
   //
   // Tab attivo nella finestra corrente.
   let currentTabId = (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id;
@@ -272,17 +301,24 @@ const goToPreviousTab = async function () {
   //
   // Cerco all'indietro il primo tab valido diverso da quello attivo.
   let index = currentTabIndex;
+  let skipped = []; // Debug only: discarded candidates, with the reason.
   while (index > 0) {
     index--;
     let candidateId = tabsHistory[index];
-    if (candidateId === currentTabId)
+    if (candidateId === currentTabId) {
+      skipped.push({ index: index, tabId: candidateId, reason: "current" });
       continue;
-    if (allowed && !allowed.has(candidateId))
+    }
+    if (allowed && !allowed.has(candidateId)) {
+      skipped.push({ index: index, tabId: candidateId, reason: "other-window" });
       continue;
+    }
+    logNavigation("previous", "target", { currentTabId: currentTabId, toIndex: index, targetId: candidateId, skipped: skipped });
     currentTabIndex = index;
     goToTab(tabsHistory[currentTabIndex]);
     return;
   }
+  logNavigation("previous", "no-candidate", { currentTabId: currentTabId, skipped: skipped });
 }
 
 /**
@@ -291,8 +327,10 @@ const goToPreviousTab = async function () {
  */
 const goToNextTab = async function () {
   // No more history to use, nothing to do.
-  if (tabsHistory.length <= currentTabIndex + 1)
+  if (tabsHistory.length <= currentTabIndex + 1) {
+    logNavigation("next", "end-of-history");
     return;
+  }
   //
   // Tab attivo nella finestra corrente.
   let currentTabId = (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id;
@@ -302,17 +340,170 @@ const goToNextTab = async function () {
   //
   // Cerco in avanti il primo tab valido diverso da quello attivo.
   let index = currentTabIndex;
+  let skipped = []; // Debug only: discarded candidates, with the reason.
   while (index < tabsHistory.length - 1) {
     index++;
     let candidateId = tabsHistory[index];
-    if (candidateId === currentTabId)
+    if (candidateId === currentTabId) {
+      skipped.push({ index: index, tabId: candidateId, reason: "current" });
       continue;
-    if (allowed && !allowed.has(candidateId))
+    }
+    if (allowed && !allowed.has(candidateId)) {
+      skipped.push({ index: index, tabId: candidateId, reason: "other-window" });
       continue;
+    }
+    logNavigation("next", "target", { currentTabId: currentTabId, toIndex: index, targetId: candidateId, skipped: skipped });
     currentTabIndex = index;
     goToTab(tabsHistory[currentTabIndex]);
     return;
   }
+  logNavigation("next", "no-candidate", { currentTabId: currentTabId, skipped: skipped });
 }
 
+/**
+ * Debug only: wait until the status is loaded, logging a timeout instead of failing.
+ */
+const waitDebugReadiness = async function () {
+  try {
+    await waitReadiness();
+  }
+  catch (ex) {
+    debugLog("debug-wait-error", { error: `${ex}` });
+  }
+}
+
+/**
+ * Debug only: log the navigation state together with the real windows and active tabs.
+ * History tabs are shown as "tabId@windowId:position" (position is 1-based in the tab strip).
+ * @param {string} event
+ * @param {object} extra
+ */
+const logSnapshot = async function (event, extra = {}) {
+  if (!(await isDebugEnabled()))
+    return;
+  await waitDebugReadiness();
+  //
+  // Windows first, then the state read synchronously and copied, so both describe the same moment.
+  let windows = null;
+  let windowsError = null;
+  try {
+    windows = await chrome.windows.getAll({ populate: true, windowTypes: ["normal", "popup", "panel", "app", "devtools"] });
+  }
+  catch (ex) {
+    windowsError = `${ex}`;
+  }
+  let history = (tabsHistory || []).slice();
+  let snapshot = { ...extra, history: history, currentTabIndex: currentTabIndex, expectedTabId: history[currentTabIndex], freezeHistory: freezeHistory, freezeTargetId: freezeTargetId, crossWindowEnabled: crossWindowEnabled, maxHistoryLength: maxHistoryLength };
+  if (!windows) {
+    snapshot.snapshotError = windowsError;
+    debugLog(event, snapshot);
+    return;
+  }
+  //
+  let tabsById = new Map();
+  windows.forEach((w) => { w.tabs.forEach((t) => { tabsById.set(t.id, t); }); });
+  snapshot.windows = windows.map((w) => {
+    let activeTab = w.tabs.find((t) => { return t.active; });
+    return { id: w.id, type: w.type, focused: w.focused, activeTabId: activeTab ? activeTab.id : null, tabCount: w.tabs.length };
+  });
+  snapshot.historyTabs = history.map((id) => {
+    let tab = tabsById.get(id);
+    return tab ? `${id}@${tab.windowId}:${tab.index + 1}` : `${id}@missing`;
+  });
+  debugLog(event, snapshot);
+}
+
+/**
+ * Debug only: follow the debug toggle of the popup.
+ * Registered synchronously, so the change that wakes up the service worker is not lost.
+ * @param {*} changes
+ * @param {string} area
+ */
+const onDebugSettingsChanged = function (changes, area) {
+  if (area !== "local" || !changes.settings)
+    return;
+  //
+  let newSettings = changes.settings.newValue || {};
+  let debugWasEnabled = (changes.settings.oldValue || {}).debugEnabled === true;
+  let debugNowEnabled = newSettings.debugEnabled === true;
+  if (debugWasEnabled && !debugNowEnabled)
+    debugLog("debug-disabled", { settings: newSettings });
+  if (debugWasEnabled !== debugNowEnabled)
+    setDebugEnabled(debugNowEnabled);
+  //
+  // One entry per change: the snapshot already carries the settings when debug is switched on.
+  if (!debugWasEnabled && debugNowEnabled)
+    logSnapshot("debug-enabled", { version: chrome.runtime.getManifest().version, settings: newSettings });
+  else if (debugNowEnabled)
+    debugLog("settings-changed", newSettings);
+}
+
+/**
+ * Debug only: log window focus changes, which do not fire tabs.onActivated.
+ * @param {number} windowId - chrome.windows.WINDOW_ID_NONE when Chrome loses the focus.
+ */
+const onWindowFocusChanged = async function (windowId) {
+  if (!(await isDebugEnabled()))
+    return;
+  await waitDebugReadiness();
+  //
+  let activeTabId = null;
+  if (windowId !== chrome.windows.WINDOW_ID_NONE) {
+    try {
+      let activeTabs = await chrome.tabs.query({ active: true, windowId: windowId });
+      activeTabId = activeTabs.length > 0 ? activeTabs[0].id : null;
+    }
+    catch (ex) {
+      activeTabId = `error: ${ex}`;
+    }
+  }
+  debugLog("window-focus", { windowId: windowId, activeTabId: activeTabId, expectedTabId: tabsHistory ? tabsHistory[currentTabIndex] : null });
+}
+
+/**
+ * Debug only: add a user marker to the log, with a full snapshot, and write it right away.
+ * @param {string} note - What the user expected, typed in the popup.
+ */
+const onDebugMarker = async function (note) {
+  await logSnapshot("marker", { note: `${note || ""}`.slice(0, 200) });
+  await flushDebugLog();
+}
+
+/**
+ * Debug only: empty the log once the status is loaded, so the startup entries already queued are cleared too.
+ */
+const onDebugClear = async function () {
+  await waitDebugReadiness();
+  await clearDebugLog();
+}
+
+/**
+ * Debug only: handle the requests sent by the popup.
+ * @param {*} message
+ * @param {Function} sendResponse
+ * @returns {boolean} True when the response is sent asynchronously.
+ */
+const onDebugMessage = function (message, sendResponse) {
+  let task = null;
+  if (message && message.type === "debug-marker")
+    task = onDebugMarker(message.note);
+  else if (message && message.type === "debug-clear")
+    task = onDebugClear();
+  if (!task)
+    return false;
+  //
+  task.then(() => { sendResponse({ ok: true }); }, (ex) => { sendResponse({ ok: false, error: `${ex}` }); });
+  return true;
+}
+
+//
+// Debug only: registered synchronously, so the events that wake up the service worker reach them.
+debugLog("sw-start", { version: chrome.runtime.getManifest().version });
+initDebugLog();
+self.addEventListener("error", (event) => { debugLog("error", { message: `${event.message}` }); });
+self.addEventListener("unhandledrejection", (event) => { debugLog("unhandled-rejection", { reason: `${event.reason}` }); });
+chrome.windows.onFocusChanged.addListener((windowId) => { onWindowFocusChanged(windowId); });
+chrome.storage.onChanged.addListener((changes, area) => { onDebugSettingsChanged(changes, area); });
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => { return onDebugMessage(message, sendResponse); });
+//
 startListeners();

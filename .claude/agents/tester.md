@@ -36,6 +36,17 @@ Verifies that the code produced by the other agents works.
 - [ ] Navigation between tabs of different windows (if enabled).
 - [ ] The target window is brought to the foreground.
 
+### Debug
+
+- [ ] The Debug toggle is off by default and persists.
+- [ ] With debug off, nothing is logged and the service worker console has no `console.log`.
+- [ ] With debug on, tab switches and shortcuts grow the counter and print `[ETS] ...` lines.
+- [ ] Moving the history slider does not turn debug off.
+- [ ] "Add marker" (button or Enter) adds a `marker` entry with the note and a snapshot.
+- [ ] "Download log" saves a `.log` file with the header and one line per entry.
+- [ ] "Clear" resets the counter to 0 (a cold service worker may add its startup entries right after).
+- [ ] Turning debug on while the service worker is stopped still logs `debug-enabled`.
+
 ---
 
 ## Edge Case Scenarios
@@ -44,6 +55,7 @@ Verifies that the code produced by the other agents works.
 - [ ] Only one tab open.
 - [ ] Tab closed while navigating the history.
 - [ ] Service worker restart (Chrome may terminate it).
+- [ ] Tab switch after 30+ s of inactivity (service worker stopped): the tab is recorded and `Cmd+.` goes back to it.
 - [ ] Rapid navigation (shortcuts pressed quickly).
 - [ ] maxHistoryLength reached (old tabs removed).
 

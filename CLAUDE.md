@@ -72,7 +72,7 @@ Detailed instructions for each agent in `.claude/agents/`:
 | Agent | File | Responsibility |
 |-------|------|----------------|
 | Orchestrator | [orchestrator.md](.claude/agents/orchestrator.md) | Coordinates all agents |
-| Backend | [backend.md](.claude/agents/backend.md) | `background.js`, `manifest.json` |
+| Backend | [backend.md](.claude/agents/backend.md) | `background.js`, `logger.js`, `manifest.json` |
 | Frontend | [frontend.md](.claude/agents/frontend.md) | `popup.html`, `popup.js`, `popup.css` |
 | Storage | [storage.md](.claude/agents/storage.md) | `storage.js` |
 | Tester | [tester.md](.claude/agents/tester.md) | Manual tests and checklists |
@@ -86,6 +86,7 @@ Detailed instructions for each agent in `.claude/agents/`:
 chrome-tab-switcher/
 ├── manifest.json      # Extension configuration.
 ├── background.js      # Service worker.
+├── logger.js          # Opt-in debug log.
 ├── storage.js         # Data persistence.
 ├── popup.html         # Popup UI.
 ├── popup.js           # Popup logic.

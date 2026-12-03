@@ -10,6 +10,7 @@ const archiver = require("archiver");
 const FILES_TO_INCLUDE = [
   "manifest.json",
   "background.js",
+  "logger.js",
   "storage.js",
   "popup.html",
   "popup.js",

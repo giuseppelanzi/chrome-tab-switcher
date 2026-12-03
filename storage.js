@@ -2,7 +2,8 @@
 const SETTINGS_KEY = "settings";
 const DEFAULT_SETTINGS = {
   maxHistoryLength: 20,
-  crossWindowEnabled: true
+  crossWindowEnabled: true,
+  debugEnabled: false
 };
 //
 async function saveToDB(key, value) {

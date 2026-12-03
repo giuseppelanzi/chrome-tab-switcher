@@ -30,6 +30,27 @@
       </label>
       <p class="hint">Navigate between tabs in different windows.</p>
     </section>
+    <!-- Debug section. -->
+    <section class="section">
+      <h2>Debug</h2>
+      <label class="toggle-label">
+        <input type="checkbox" id="debug-enabled">
+        <span>Debug logging</span>
+      </label>
+      <p class="hint">Records tab switches and shortcut navigation. Only tab and window ids are stored, no URLs or titles.</p>
+      <div id="debug-marker" class="debug-tools" hidden>
+        <label for="debug-note">Wrong jump? Add a marker.</label>
+        <input type="text" id="debug-note" maxlength="200" placeholder="Expected tab (optional)">
+        <button id="debug-marker-btn" class="btn-secondary">Add marker</button>
+      </div>
+      <div id="debug-log-tools" class="debug-tools" hidden>
+        <p class="hint"><span id="debug-count">0</span> entries recorded.</p>
+        <div class="debug-actions">
+          <button id="debug-download-btn" class="btn-secondary">Download log</button>
+          <button id="debug-clear-btn" class="btn-secondary">Clear</button>
+        </div>
+      </div>
+    </section>
   </div>
   <script src="popup.js"></script>
 </body>
