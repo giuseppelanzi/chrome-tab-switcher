@@ -6,6 +6,7 @@ let tabsHistory = null; // Array with previous visited tab indexes.
 let dbHistoryKey = "tabsHistory";
 let freezeHistory = false; // True if we are handling tab history (ex. while going back).
 let freezeTargetId = null; // Debug only: tab that freezeHistory was set for.
+let pendingActivations = new Set(); // Activation events awaiting asynchronous checks.
 let currentTabIndex = 0;
 let maxHistoryLength = 20;
 let crossWindowEnabled = true; // True if navigation can switch between windows.
@@ -155,20 +156,31 @@ const setLoading = function (newValue) {
  * @param {*} activeInfo 
  */
 const onTabActivated = async function (activeInfo) {
-  await waitReadiness();
-  //
-  // While handling tabs myself, I want to skip handling the history.
-  if (freezeHistory) {
-    debugLog("activated-skip-freeze", { tabId: activeInfo.tabId, windowId: activeInfo.windowId, freezeTargetId: freezeTargetId });
-    freezeHistory = false;
-    freezeTargetId = null;
-    return;
+  let activation = { tabId: activeInfo.tabId, removed: false };
+  pendingActivations.add(activation);
+  try {
+    await waitReadiness();
+    if (activation.removed)
+      return;
+    //
+    // While handling tabs myself, I want to skip handling the history.
+    if (freezeHistory) {
+      debugLog("activated-skip-freeze", { tabId: activeInfo.tabId, windowId: activeInfo.windowId, freezeTargetId: freezeTargetId });
+      freezeHistory = false;
+      freezeTargetId = null;
+      return;
+    }
+    //
+    // Ignoro i tab delle finestre app/popup (es. PWA come YouTube Music).
+    if (!(await isNormalWindow(activeInfo.windowId))) {
+      debugLog("activated-skip-window", { tabId: activeInfo.tabId, windowId: activeInfo.windowId });
+      return;
+    }
+    if (activation.removed)
+      return;
   }
-  //
-  // Ignoro i tab delle finestre app/popup (es. PWA come YouTube Music).
-  if (!(await isNormalWindow(activeInfo.windowId))) {
-    debugLog("activated-skip-window", { tabId: activeInfo.tabId, windowId: activeInfo.windowId });
-    return;
+  finally {
+    pendingActivations.delete(activation);
   }
   //
   // If the last aactivated tab is different from the last one saved, I add it to the history.
@@ -215,6 +227,14 @@ const onCommand = async function (command) {
  * @param {*} tabId - Integer containing the removed tab index.
  */
 const onRemoved = async function (tabId) {
+  for (let activation of pendingActivations) {
+    if (activation.tabId === tabId)
+      activation.removed = true;
+  }
+  if (freezeTargetId === tabId) {
+    freezeHistory = false;
+    freezeTargetId = null;
+  }
   await waitReadiness();
   //
   let historyBefore = tabsHistory;
@@ -236,12 +256,20 @@ const goToTab = async function (tabId) {
     // Porto la finestra in primo piano.
     await chrome.windows.update(tab.windowId, { focused: true });
     // Attivo il tab.
-    chrome.tabs.update(tabId, { active: true });
+    await chrome.tabs.update(tabId, { active: true });
   }
   catch (ex) {
-    let poppedId = tabsHistory.pop();
-    console.warn(`Error while going to ${poppedId}: ${ex}`);
-    debugLog("go-to-tab-error", { tabId: tabId, poppedId: poppedId, error: `${ex}` });
+    if (freezeTargetId === tabId) {
+      freezeHistory = false;
+      freezeTargetId = null;
+    }
+    // Remove only the failed target, keeping the cursor on a valid history entry.
+    let removedBefore = tabsHistory.slice(0, currentTabIndex).filter((id) => { return id === tabId; }).length;
+    tabsHistory = tabsHistory.filter((id) => { return id !== tabId; });
+    currentTabIndex = Math.min(Math.max(0, currentTabIndex - removedBefore), tabsHistory.length - 1);
+    console.warn(`Error while going to ${tabId}: ${ex}`);
+    debugLog("go-to-tab-error", { tabId: tabId, error: `${ex}` });
+    await saveStatus();
   }
 }
 
